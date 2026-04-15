@@ -21,6 +21,38 @@ body {
     gap: 20px;
 }
 
+.top-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.status {
+    color: #fff;
+    font-size: 16px;
+    text-align: center;
+}
+
+.restart-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 10px;
+    background: #FF9800;
+    color: #fff;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.restart-btn:hover {
+    background: #F57C00;
+}
+
+.restart-btn:active {
+    transform: scale(0.97);
+}
+
 /* 游戏容器 */
 .game {
     display: grid;
@@ -46,6 +78,10 @@ body {
 /* 新增：路径样式（灰色） */
 .path {
     background: #9E9E9E !important; /* 灰色 */
+}
+
+.food {
+    background: #2196F3 !important; /* 蓝色可吃格子 */
 }
 
 .controls {

@@ -1,62 +1,110 @@
 // ========== 游戏配置 ==========
 const SIZE = 10;
+const FOOD_COUNT = 5;
+const MAX_PATH_LENGTH = 5;
+
 let playerX = 9;
 let playerY = 9;
 let cells = [];
-// 新增：存储路径历史，最多5个
 let pathHistory = [];
-const MAX_PATH_LENGTH = 5;
+let foodPositions = [];
+let gameWon = false;
 
 const gameContainer = document.getElementById('game');
 const controlButtons = document.querySelectorAll('.control-btn');
+const restartBtn = document.getElementById('restartBtn');
+const statusText = document.getElementById('status');
 
 // ========== 生成 10x10 格子 ==========
 function initGrid() {
+    gameContainer.innerHTML = '';
+    cells = [];
+
     for (let y = 0; y < SIZE; y++) {
         for (let x = 0; x < SIZE; x++) {
             const cell = document.createElement('div');
             cell.classList.add('cell');
-            // 存储格子坐标，方便后续判断
             cell.dataset.x = x;
             cell.dataset.y = y;
             gameContainer.appendChild(cell);
             cells.push(cell);
         }
     }
-    updatePlayer();
+}
+
+// ========== 坐标转索引 ==========
+function getCellIndex(x, y) {
+    return y * SIZE + x;
+}
+
+// ========== 随机生成食物 ==========
+function generateFoods() {
+    foodPositions = [];
+
+    while (foodPositions.length < FOOD_COUNT) {
+        const x = Math.floor(Math.random() * SIZE);
+        const y = Math.floor(Math.random() * SIZE);
+
+        const isPlayerCell = x === playerX && y === playerY;
+        const exists = foodPositions.some((pos) => pos.x === x && pos.y === y);
+
+        if (!isPlayerCell && !exists) {
+            foodPositions.push({ x, y });
+        }
+    }
+}
+
+// ========== 更新状态文本 ==========
+function updateStatus() {
+    if (gameWon) {
+        statusText.textContent = '你赢了！5 个蓝色格子已经全部吃掉，点击“重新开始”再来一局。';
+        return;
+    }
+
+    statusText.textContent = `还剩 ${foodPositions.length} 个蓝色格子，全部吃掉即可获胜`;
+}
+
+// ========== 检查是否吃到食物 ==========
+function eatFoodIfNeeded() {
+    foodPositions = foodPositions.filter(
+        (pos) => !(pos.x === playerX && pos.y === playerY)
+    );
+
+    if (foodPositions.length === 0) {
+        gameWon = true;
+    }
 }
 
 // ========== 更新玩家位置 ==========
-function updatePlayer() {
-    // 移除所有玩家和路径样式
-    cells.forEach(c => {
-        c.classList.remove('player');
-        c.classList.remove('path');
+function updateBoard() {
+    cells.forEach((cell) => {
+        cell.classList.remove('player');
+        cell.classList.remove('path');
+        cell.classList.remove('food');
     });
-    
-    // 更新路径样式：路径格子设为灰色
-    pathHistory.forEach(pos => {
-        const index = pos.y * SIZE + pos.x;
+
+    pathHistory.forEach((pos) => {
+        const index = getCellIndex(pos.x, pos.y);
         cells[index].classList.add('path');
     });
-    
-    // 更新玩家位置样式
-    const playerIndex = playerY * SIZE + playerX;
-    cells[playerIndex].classList.add('player');
-}
 
-// ========== 记录路径 ==========
-function recordPath() {
-    // 将当前玩家位置加入路径（移动前的位置）
-    pathHistory.push({ x: playerX, y: playerY });
-    // 超出最大长度则删除最前面的（最旧的）
-    if (pathHistory.length > MAX_PATH_LENGTH) {
-        pathHistory.shift();
-    }
+    foodPositions.forEach((pos) => {
+        const index = getCellIndex(pos.x, pos.y);
+        cells[index].classList.add('food');
+    });
+
+    const playerIndex = getCellIndex(playerX, playerY);
+    cells[playerIndex].classList.add('player');
+
+    updateStatus();
 }
 
 // ========== 通用移动逻辑 ==========
 function movePlayer(direction) {
+    if (gameWon) {
+        return;
+    }
+
     const prevX = playerX;
     const prevY = playerY;
 
@@ -86,7 +134,19 @@ function movePlayer(direction) {
         pathHistory.shift();
     }
 
-    updatePlayer();
+    eatFoodIfNeeded();
+    updateBoard();
+}
+
+// ========== 开始新游戏 ==========
+function resetGame() {
+    playerX = 9;
+    playerY = 9;
+    pathHistory = [];
+    gameWon = false;
+    generateFoods();
+    eatFoodIfNeeded();
+    updateBoard();
 }
 
 // ========== 键盘控制 ==========
@@ -123,5 +183,12 @@ controlButtons.forEach((button) => {
     }, { passive: false });
 });
 
+restartBtn.addEventListener('click', resetGame);
+restartBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    resetGame();
+}, { passive: false });
+
 // 启动游戏
 initGrid();
+resetGame();
